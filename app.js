@@ -3,7 +3,15 @@ const $=id=>document.getElementById(id), cfg=window.WIREDECK_CONFIG;
 const FEATURES={terminal:'Terminal individual',batch_terminal:'Terminais em massa',inventory:'Cadastro de equipamentos',profiles:'Cadastro de perfis',execute:'Execução de perfis',search:'Busca por serial/MAC',signals:'Sinais por PON',outages:'Quedas por PON',groups:'Mapeamento e reinício de ONTs',duplicates:'Duplicidades',provisioning:'Provisionamento',schedules:'Agendamentos',history:'Histórico e resultados',backup_export:'Exportação de backup',backup_import:'Importação de backup'};
 let token='', rows=[], edit=null, busy=false;
 function message(s){$('message').textContent=s;}
-async function api(path,options={}){const headers={apikey:cfg.publishable_key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(options.headers||{})};const res=await fetch(cfg.url.replace(/\/$/,'')+path,{...options,headers,cache:'no-store'});if(!res.ok){if(res.status===401&&token){logout();throw Error('Sessão encerrada. Entre novamente.');}throw Error('Operação não concluída ('+res.status+').');}return res.status===204?null:res.json();}
+async function api(path,options={}){const headers={apikey:cfg.publishable_key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(options.headers||{})};const res=await fetch(cfg.url.replace(/\/$/,'')+path,{...options,headers,cache:'no-store'});if(!res.ok){if(res.status===401&&token){logout();throw Error('Sessão encerrada. Entre novamente.');}throw Error('Operação não concluída ('+res.status+').');}const raw = await res.text();
+if (!raw.trim()) {
+    if (res.status === 204 ||
+        /^(POST|PATCH|PUT|DELETE)$/i.test(options.method || 'GET')) {
+        return null;
+    }
+    throw Error('Resposta vazia do servidor (' + res.status + ').');
+}
+return JSON.parse(raw);
 const rest='/rest/v1/wiredeck_licenses';
 function logout(){token='';rows=[];edit=null;$('dashboard').hidden=true;$('login').hidden=false;$('logout').hidden=true;$('rows').replaceChildren();if($('editor').open)$('editor').close();if($('keyDialog').open)$('keyDialog').close();$('keyValue').value='';}
 $('logout').onclick=logout;
